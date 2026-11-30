@@ -1,0 +1,17 @@
+# Secrets — never commit these
+.env
+*.env
+!.env.example
+
+# Data & backups
+*.sql
+*.csv
+*.tar.gz
+notebooks/
+backups/
+
+# OS / editor noise
+.DS_Store
+.ipynb_checkpoints/
+__pycache__/
+*.pyc

@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      POSTGRES_USER: datauser
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: datascience
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  jupyter:
+    build: .
+    container_name: jupyter
+    ports:
+      - "8888:8888"
+    environment:
+      JUPYTER_TOKEN: ${JUPYTER_TOKEN}
+    volumes:
+      # Notebooks persist on the Pi (ideally on the NVMe, not the dock)
+      - ./notebooks:/home/jovyan/work
+      # Mount the data disk read-only so the source CSVs can never be altered
+      - /srv/nas/disco1:/mnt/disco1:ro
+      # Expose the .env to the notebook, read-only, so it can read the DB password
+      - ./.env:/home/jovyan/work/.env:ro
+    restart: unless-stopped
+
+volumes:
+  pgdata:

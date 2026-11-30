@@ -1,0 +1,32 @@
+# Example Samba configuration for the two dock disks.
+# This is a trimmed, sanitized sample — adapt users, paths and permissions
+# to your own machine. Install with:
+#   sudo apt install samba
+#   sudo cp smb.conf.example /etc/samba/smb.conf   # review first!
+#   sudo smbpasswd -a <your-user>
+#   sudo systemctl restart smbd
+
+[global]
+   workgroup = WORKGROUP
+   server string = Home Data Server
+   security = user
+   map to guest = never
+   # Only serve on the local network — adjust to your subnet:
+   hosts allow = 192.168.0.0/16 127.0.0.1
+   hosts deny = 0.0.0.0/0
+
+[Disco1]
+   path = /srv/nas/disco1
+   browseable = yes
+   read only = no
+   valid users = @users
+   create mask = 0664
+   directory mask = 0775
+
+[Disco2]
+   path = /srv/nas/disco2
+   browseable = yes
+   read only = no
+   valid users = @users
+   create mask = 0664
+   directory mask = 0775

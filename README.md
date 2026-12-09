@@ -91,6 +91,22 @@ MIT — see `LICENSE`.
 ---
 ---
 
+## Analysis — benefits by state / Análise — benefícios por estado
+
+Two quick questions answered from the 14M rows, with the scripts in `scripts/`:
+
+**Where are there most benefits?** (volume by state)
+
+![Benefits by state](images/grafico_bolsa_familia_uf.png)
+
+**Where is the average payment highest?** (regional gradient)
+
+![Average benefit by state](images/grafico_bolsa_familia_media.png)
+
+> Bahia leads in volume (~1.8M benefits in the analysed month), followed by
+> São Paulo and Pernambuco. But the highest *average* payment is in the North
+> (Acre at the top) — most benefits and highest value are two different maps.
+
 # 🇧🇷 Servidor de dados local em um Raspberry Pi 5
 
 Um laboratório cliente–servidor auto-hospedado para estudar Data Science — Ubuntu Server, Samba, Docker, PostgreSQL e JupyterLab rodando em um Raspberry Pi 5, com backup automático em snapshots para um segundo disco.

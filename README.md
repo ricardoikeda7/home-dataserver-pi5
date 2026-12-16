@@ -47,7 +47,8 @@ The two containers talk over Docker's internal network: Jupyter reaches the data
 docker/     docker-compose.yml, Dockerfile, .env.example  — the data stack
 samba/      smb.conf.example                               — file-server shares
 backup/     backup-disco1.sh, backup-postgres.sh, README   — the backup strategy
-scripts/    load_bolsa_familia.py                          — chunked CSV → Postgres load
+scripts/    load_bolsa_familia.py + chart scripts          — load & analysis
+images/     chart PNGs                                      — analysis outputs
 docs/       architecture.md                                — deeper notes
 ```
 
@@ -79,19 +80,7 @@ pd.read_sql("SELECT version();", engine)
 
 The `scripts/load_bolsa_familia.py` script loads a **1.34 GB public dataset (≈14 million rows)** into PostgreSQL using chunked reads, so memory never blows up on the Pi's 16 GB — the technique that separates "tutorial CSV" from data that doesn't fit comfortably in RAM.
 
-## Security notes
-
-- **No secrets in this repo.** Passwords and tokens live only in a local `.env`, which is listed in `.gitignore`. The committed file is `.env.example` with placeholders.
-- Everything here runs on a **local network** only.
-
-## License
-
-MIT — see `LICENSE`.
-
----
----
-
-## Analysis — benefits by state / Análise — benefícios por estado
+## Analysis — benefits by state
 
 Two quick questions answered from the 14M rows, with the scripts in `scripts/`:
 
@@ -103,9 +92,34 @@ Two quick questions answered from the 14M rows, with the scripts in `scripts/`:
 
 ![Average benefit by state](images/grafico_bolsa_familia_media.png)
 
-> Bahia leads in volume (~1.8M benefits in the analysed month), followed by
-> São Paulo and Pernambuco. But the highest *average* payment is in the North
-> (Acre at the top) — most benefits and highest value are two different maps.
+> Bahia leads in volume (~1.8M benefits in the analysed month), followed by São Paulo and Pernambuco. But the highest *average* payment is in the North (Acre at the top) — most benefits and highest value are two different maps.
+
+## Performance — the effect of an index
+
+A friend asked on LinkedIn: would an index help query these 14M rows? Measured with `EXPLAIN ANALYZE`, a selective lookup (all payments of one município):
+
+| | Strategy | Time |
+|---|---|---|
+| **Without index** | `Seq Scan` — reads all 14M rows, discards 99.8% | **~836 ms** |
+| **With index** | `Bitmap Index Scan` — jumps straight to the rows | **~11 ms** |
+
+One `CREATE INDEX` on the filtered column — about **75× faster**.
+
+![Query time before vs after the index](images/grafico_indice_antes_depois.png)
+
+**The trade-off:** the index isn't free. It took **95 MB** (~6% of the table's 1.6 GB) and makes every write a little slower, since the index must be updated too. An index also only helps queries that *filter* by that column — indexing the wrong column is just wasted disk. Optimization is a balance, not a silver bullet.
+
+## Security notes
+
+- **No secrets in this repo.** Passwords and tokens live only in a local `.env`, which is listed in `.gitignore`. The committed file is `.env.example` with placeholders.
+- Everything here runs on a **local network** only.
+
+## License
+
+MIT — see `LICENSE`.
+
+---
+---
 
 # 🇧🇷 Servidor de dados local em um Raspberry Pi 5
 
@@ -148,6 +162,35 @@ Abra o JupyterLab em `http://<ip-do-pi>:8888` e conecte ao banco a partir de um 
 ## Uma carga de verdade
 
 O script `scripts/load_bolsa_familia.py` carrega um **dataset público de 1,34 GB (≈14 milhões de linhas)** no PostgreSQL usando leitura em pedaços (chunks), para a memória nunca estourar os 16 GB do Pi — a técnica que diferencia o "CSV de tutorial" de dados que não cabem confortavelmente na RAM.
+
+## Análise — benefícios por estado
+
+Duas perguntas rápidas respondidas a partir dos 14 milhões de linhas, com os scripts em `scripts/`:
+
+**Onde há mais benefícios?** (volume por estado)
+
+![Benefícios por estado](images/grafico_bolsa_familia_uf.png)
+
+**Onde o valor médio é mais alto?** (gradiente regional)
+
+![Valor médio por estado](images/grafico_bolsa_familia_media.png)
+
+> A Bahia lidera em volume (~1,8 milhão de benefícios no mês analisado), seguida de São Paulo e Pernambuco. Mas o maior valor *médio* está no Norte (Acre no topo) — mais benefícios e maior valor são dois mapas diferentes.
+
+## Performance — o efeito de um índice
+
+Um amigo perguntou no LinkedIn: um índice ajudaria a consultar esses 14 milhões de linhas? Medido com `EXPLAIN ANALYZE`, uma busca seletiva (todos os pagamentos de um município):
+
+| | Estratégia | Tempo |
+|---|---|---|
+| **Sem índice** | `Seq Scan` — lê os 14M, descarta 99,8% | **~836 ms** |
+| **Com índice** | `Bitmap Index Scan` — vai direto às linhas | **~11 ms** |
+
+Um `CREATE INDEX` na coluna filtrada — cerca de **75× mais rápido**.
+
+![Tempo da consulta antes vs depois do índice](images/grafico_indice_antes_depois.png)
+
+**O trade-off:** o índice não é de graça. Ocupou **95 MB** (~6% dos 1,6 GB da tabela) e deixa cada escrita um pouco mais lenta, porque ele também precisa ser atualizado. Um índice só ajuda consultas que *filtram* por aquela coluna — indexar a coluna errada é só desperdiçar disco. Otimização é equilíbrio, não bala de prata.
 
 ## Notas de segurança
 

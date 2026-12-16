@@ -103,6 +103,26 @@ A friend asked on LinkedIn: would an index help query these 14M rows? Measured w
 | **Without index** | `Seq Scan` — reads all 14M rows, discards 99.8% | **~836 ms** |
 | **With index** | `Bitmap Index Scan` — jumps straight to the rows | **~11 ms** |
 
+<details>
+<summary>EXPLAIN ANALYZE — before / after</summary>
+
+```
+-- Without index:
+Parallel Seq Scan on bolsa_familia_pagamentos
+  Filter: (nome_municipio_siafi = 'ARAPIRACA')
+  Rows Removed by Filter: 4667455
+Execution Time: 835.765 ms
+
+-- With index:
+Bitmap Heap Scan on bolsa_familia_pagamentos
+  ->  Bitmap Index Scan on idx_municipio
+        Index Cond: (nome_municipio_siafi = 'ARAPIRACA')
+Execution Time: 11.152 ms
+```
+
+</details>
+
+
 One `CREATE INDEX` on the filtered column — about **75× faster**.
 
 ![Query time before vs after the index](images/grafico_indice_antes_depois.png)
@@ -185,6 +205,43 @@ Um amigo perguntou no LinkedIn: um índice ajudaria a consultar esses 14 milhõe
 |---|---|---|
 | **Sem índice** | `Seq Scan` — lê os 14M, descarta 99,8% | **~836 ms** |
 | **Com índice** | `Bitmap Index Scan` — vai direto às linhas | **~11 ms** |
+
+## Performance — the effect of an index
+
+A friend asked on LinkedIn: would an index help query these 14M rows? Measured with `EXPLAIN ANALYZE`, a selective lookup (all payments of one município):
+
+| | Strategy | Time |
+|---|---|---|
+| **Without index** | `Seq Scan` — reads all 14M rows, discards 99.8% | **~836 ms** |
+| **With index** | `Bitmap Index Scan` — jumps straight to the rows | **~11 ms** |
+
+<details>
+<summary>EXPLAIN ANALYZE — before / after</summary>
+
+```
+-- Without index:
+Parallel Seq Scan on bolsa_familia_pagamentos
+  Filter: (nome_municipio_siafi = 'ARAPIRACA')
+  Rows Removed by Filter: 4667455
+Execution Time: 835.765 ms
+
+-- With index:
+Bitmap Heap Scan on bolsa_familia_pagamentos
+  ->  Bitmap Index Scan on idx_municipio
+        Index Cond: (nome_municipio_siafi = 'ARAPIRACA')
+Execution Time: 11.152 ms
+```
+
+</details>
+
+
+One `CREATE INDEX` on the filtered column — about **75× faster**.
+
+![Query time before vs after the index](images/grafico_indice_antes_depois.png)
+
+**The trade-off:** the index isn't free. It took **95 MB** (~6% of the table's 1.6 GB) and makes every write a little slower, since the index must be updated too. An index also only helps queries that *filter* by that column — indexing the wrong column is just wasted disk. Optimization is a balance, not a silver bullet.
+
+## Security notes
 
 Um `CREATE INDEX` na coluna filtrada — cerca de **75× mais rápido**.
 

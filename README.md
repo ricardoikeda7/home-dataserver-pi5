@@ -29,7 +29,7 @@ Built hands-on, one step at a time, as a way to practice the real "thin client, 
 
 ```mermaid
 flowchart LR
-    Mac["MacBook (client)<br/>VS Code · browser · DBeaver"] -->|SSH / 8888 / 5432| Pi
+    Mac["MacBook (client)<br/>navegador · SSH"] -->|SSH / 8888| Pi
     subgraph Pi["Raspberry Pi 5 (server)"]
         direction TB
         J["Jupyter container"] -->|hostname: postgres| P["Postgres container"]
